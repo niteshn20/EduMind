@@ -1,0 +1,9 @@
+flask==3.0.3
+groq>=1.4.0
+pymupdf>=1.24.5
+python-dotenv==1.0.1
+transformers>=4.40.0
+sentencepiece>=0.2.0
+torch
+accelerate
+datasets

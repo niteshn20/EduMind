@@ -1,0 +1,61 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# EduMind – .gitignore
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Secrets (NEVER commit these) ──────────────────────────────────────────────
+.env
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# ── Virtual environments ───────────────────────────────────────────────────────
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# ── Uploaded files (user runtime data) ───────────────────────────────────────
+uploads/
+*.pdf
+
+# ── Fine-tuned model weights (large binary files — use Git LFS if needed) ─────
+finetuned_model/
+# Uncomment below to track with Git LFS instead:
+# !finetuned_model/config.json
+# !finetuned_model/tokenizer_config.json
+
+# ── IDE / OS ──────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Pytest / coverage ─────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/

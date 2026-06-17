@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EduMind – AI Tutor Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0e1a; --surface:#111827; --card:#161d2e; --border:#1e2d45;
+    --accent:#4f8ef7; --accent2:#7c3aed; --accent3:#10b981; --gold:#f59e0b;
+    --text:#e2e8f0; --muted:#64748b; --danger:#ef4444;
+    --glow:0 0 30px rgba(79,142,247,0.15);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+  body::before {
+    content:''; position:fixed; inset:0; z-index:0;
+    background-image: linear-gradient(rgba(79,142,247,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(79,142,247,0.03) 1px,transparent 1px);
+    background-size:40px 40px; pointer-events:none;
+  }
+  header {
+    position:sticky; top:0; z-index:100;
+    background:rgba(10,14,26,0.85); backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border); padding:16px 32px;
+    display:flex; align-items:center; gap:16px;
+  }
+  .logo { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:900; background:linear-gradient(135deg,#4f8ef7,#7c3aed); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .logo-sub { font-size:0.75rem; color:var(--muted); margin-top:-4px; letter-spacing:2px; text-transform:uppercase; }
+  header .badge { margin-left:auto; background:rgba(79,142,247,0.1); border:1px solid rgba(79,142,247,0.3); color:var(--accent); padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:500; }
+  .app { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 65px); position:relative; z-index:1; }
+  .sidebar { background:var(--surface); border-right:1px solid var(--border); padding:24px 0; display:flex; flex-direction:column; gap:4px; }
+  .sidebar-label { padding:6px 20px; font-size:0.65rem; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-top:12px; }
+  .nav-item { display:flex; align-items:center; gap:12px; padding:11px 20px; cursor:pointer; border-left:3px solid transparent; transition:all 0.2s; font-size:0.9rem; color:var(--muted); user-select:none; }
+  .nav-item:hover { background:rgba(79,142,247,0.05); color:var(--text); }
+  .nav-item.active { border-left-color:var(--accent); background:rgba(79,142,247,0.08); color:var(--accent); }
+  .nav-item .icon { font-size:1.1rem; width:20px; text-align:center; }
+  .main { padding:32px; overflow-y:auto; }
+  .tab-panel { display:none; animation:fadeIn 0.3s ease; }
+  .tab-panel.active { display:block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  .page-title { font-family:'Playfair Display',serif; font-size:1.9rem; font-weight:700; margin-bottom:6px; }
+  .page-subtitle { color:var(--muted); font-size:0.9rem; margin-bottom:28px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:24px; margin-bottom:20px; box-shadow:var(--glow); }
+  .card-title { font-size:0.8rem; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:16px; }
+  input,select,textarea { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--text); padding:12px 16px; font-family:'DM Sans',sans-serif; font-size:0.9rem; outline:none; transition:border-color 0.2s,box-shadow 0.2s; resize:vertical; }
+  input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,142,247,0.1); }
+  select option { background:var(--surface); }
+  label { font-size:0.82rem; color:var(--muted); font-weight:500; display:block; margin-bottom:6px; }
+  .input-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .input-group { margin-bottom:14px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:11px 24px; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; border:none; transition:all 0.2s; }
+  .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:white; }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(79,142,247,0.35); }
+  .btn-secondary { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-secondary:hover { color:var(--text); border-color:var(--accent); }
+  .btn-success { background:linear-gradient(135deg,#059669,#10b981); color:white; }
+  .btn-gold { background:linear-gradient(135deg,#d97706,#f59e0b); color:white; }
+  .btn-gold:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(245,158,11,0.35); }
+  .btn-danger { background:rgba(239,68,68,0.1); color:var(--danger); border:1px solid rgba(239,68,68,0.2); }
+  .btn:disabled { opacity:0.5; cursor:not-allowed; transform:none !important; }
+  .response-box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:20px; margin-top:16px; font-size:0.9rem; line-height:1.7; white-space:pre-wrap; min-height:80px; display:none; }
+  .response-box.show { display:block; animation:fadeIn 0.3s ease; }
+  .response-box.loading { color:var(--muted); font-style:italic; }
+  .model-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:600; margin-top:10px; }
+  .badge-groq { background:rgba(79,142,247,0.1); color:var(--accent); border:1px solid rgba(79,142,247,0.2); }
+  .badge-ft   { background:rgba(245,158,11,0.1); color:var(--gold); border:1px solid rgba(245,158,11,0.2); }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .quiz-container { display:flex; flex-direction:column; gap:20px; margin-top:16px; }
+  .quiz-q { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .quiz-q .q-text { font-weight:600; margin-bottom:14px; line-height:1.5; }
+  .quiz-q .options { display:flex; flex-direction:column; gap:8px; }
+  .option-btn { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 16px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.88rem; cursor:pointer; text-align:left; transition:all 0.15s; }
+  .option-btn:hover { border-color:var(--accent); background:rgba(79,142,247,0.05); }
+  .option-btn.correct { background:rgba(16,185,129,0.1); border-color:var(--accent3); color:var(--accent3); }
+  .option-btn.wrong   { background:rgba(239,68,68,0.08); border-color:var(--danger); color:var(--danger); }
+  .explanation { margin-top:12px; padding:12px; border-radius:8px; background:rgba(79,142,247,0.06); border-left:3px solid var(--accent); font-size:0.85rem; color:var(--muted); display:none; }
+  .score-badge { display:inline-block; padding:6px 16px; border-radius:20px; background:rgba(16,185,129,0.1); border:1px solid var(--accent3); color:var(--accent3); font-size:0.85rem; font-weight:600; }
+  .chat-window { background:var(--surface); border:1px solid var(--border); border-radius:12px; height:380px; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:14px; margin-bottom:14px; }
+  .chat-msg { display:flex; gap:10px; align-items:flex-start; }
+  .chat-msg.user { flex-direction:row-reverse; }
+  .avatar { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0; }
+  .avatar.bot  { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+  .avatar.user { background:linear-gradient(135deg,var(--accent3),#059669); }
+  .bubble { max-width:75%; padding:12px 16px; border-radius:12px; font-size:0.88rem; line-height:1.6; }
+  .bubble.bot  { background:var(--card); border:1px solid var(--border); border-top-left-radius:4px; }
+  .bubble.user { background:rgba(79,142,247,0.12); border:1px solid rgba(79,142,247,0.2); border-top-right-radius:4px; }
+  .source-tag { font-size:0.7rem; margin-top:6px; color:var(--accent3); display:flex; align-items:center; gap:4px; }
+  .chat-input-row { display:flex; gap:10px; }
+  .chat-input-row input { flex:1; }
+  .kb-status { display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--muted); padding:8px 14px; border-radius:8px; background:rgba(79,142,247,0.05); border:1px solid rgba(79,142,247,0.1); margin-bottom:14px; }
+  .kb-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .kb-dot.active { background:var(--accent3); box-shadow:0 0 6px var(--accent3); }
+  .file-drop { border:2px dashed var(--border); border-radius:12px; padding:30px; text-align:center; cursor:pointer; transition:all 0.2s; color:var(--muted); }
+  .file-drop:hover { border-color:var(--accent); color:var(--text); background:rgba(79,142,247,0.03); }
+  .file-drop .drop-icon { font-size:2rem; margin-bottom:8px; }
+  .tag { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:600; }
+  .tag-blue   { background:rgba(79,142,247,0.1); color:var(--accent); border:1px solid rgba(79,142,247,0.2); }
+  .tag-green  { background:rgba(16,185,129,0.1); color:var(--accent3); border:1px solid rgba(16,185,129,0.2); }
+  .tag-purple { background:rgba(124,58,237,0.1); color:#a78bfa; border:1px solid rgba(124,58,237,0.2); }
+  .tag-gold   { background:rgba(245,158,11,0.1); color:var(--gold); border:1px solid rgba(245,158,11,0.2); }
+  .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:24px; }
+  .feature-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:24px; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+  .feature-card::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(79,142,247,0.05),transparent); opacity:0; transition:opacity 0.2s; }
+  .feature-card:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,0.3); }
+  .feature-card:hover::before { opacity:1; }
+  .feature-icon { font-size:2rem; margin-bottom:12px; }
+  .feature-card h3 { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:8px; }
+  .feature-card p  { font-size:0.82rem; color:var(--muted); line-height:1.5; }
+  .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  .compare-box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .compare-box h4 { font-size:0.8rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-bottom:10px; }
+  ::-webkit-scrollbar { width:5px; }
+  ::-webkit-scrollbar-track { background:var(--surface); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  @media (max-width:768px) {
+    .app { grid-template-columns:1fr; }
+    .sidebar { display:none; }
+    .feature-grid,.compare-grid,.input-row { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">EduMind</div>
+    <div class="logo-sub">AI Tutor Bot</div>
+  </div>
+  <div class="badge">⚡ Groq + LLaMA 3.3 + Fine-tuned Flan-T5</div>
+</header>
+
+<div class="app">
+  <nav class="sidebar">
+    <div class="sidebar-label">Navigation</div>
+    <div class="nav-item active" onclick="showTab('home')"><span class="icon">🏠</span> Home</div>
+    <div class="sidebar-label">NLP Tasks</div>
+    <div class="nav-item" onclick="showTab('qa')"><span class="icon">💬</span> Question Answering</div>
+    <div class="nav-item" onclick="showTab('finetuned')"><span class="icon">🧠</span> Fine-tuned Model</div>
+    <div class="nav-item" onclick="showTab('summary')"><span class="icon">📝</span> Summarization</div>
+    <div class="nav-item" onclick="showTab('quiz')"><span class="icon">🎯</span> Quiz Generator</div>
+    <div class="sidebar-label">RAG</div>
+    <div class="nav-item" onclick="showTab('rag')"><span class="icon">📚</span> RAG Chatbot</div>
+    <div class="nav-item" onclick="showTab('upload')"><span class="icon">⬆️</span> Upload Docs</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- HOME -->
+    <div class="tab-panel active" id="tab-home">
+      <div class="page-title">Welcome to EduMind 🎓</div>
+      <div class="page-subtitle">AI-powered education assistant with fine-tuned model, RAG, and 3 NLP tasks.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+        <span class="tag tag-blue">NLP • Question Answering</span>
+        <span class="tag tag-purple">NLP • Text Summarization</span>
+        <span class="tag tag-green">NLP • Quiz Generation</span>
+        <span class="tag tag-gold">Fine-tuned • Flan-T5</span>
+        <span class="tag tag-blue">RAG • Document Chat</span>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card" onclick="showTab('qa')">
+          <div class="feature-icon">💬</div>
+          <h3>Question Answering</h3>
+          <p>Ask any subject question — get detailed answers from LLaMA 3.3 via Groq.</p>
+        </div>
+        <div class="feature-card" onclick="showTab('finetuned')">
+          <div class="feature-icon">🧠</div>
+          <h3>Fine-tuned Model</h3>
+          <p>Use our locally fine-tuned Flan-T5 model trained on SQuAD dataset for context Q&A.</p>
+        </div>
+        <div class="feature-card" onclick="showTab('summary')">
+          <div class="feature-icon">📝</div>
+          <h3>Summarize Notes</h3>
+          <p>Paste long lecture notes and get a crisp structured summary.</p>
+        </div>
+        <div class="feature-card" onclick="showTab('quiz')">
+          <div class="feature-icon">🎯</div>
+          <h3>Quiz Generator</h3>
+          <p>Generate MCQ quizzes on any topic with answer checking and explanations.</p>
+        </div>
+        <div class="feature-card" onclick="showTab('rag')">
+          <div class="feature-icon">📚</div>
+          <h3>RAG Document Chat</h3>
+          <p>Upload textbook PDFs and chat with them. Answers from your own material.</p>
+        </div>
+        <div class="feature-card" style="cursor:default;">
+          <div class="feature-icon">⚡</div>
+          <h3>Groq-Powered Speed</h3>
+          <p>Ultra-fast responses using LLaMA 3.3-70B on Groq's free inference API.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:8px;">
+        <div class="card-title">🛠 Tech Stack</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="tag tag-blue">Python / Flask</span>
+          <span class="tag tag-purple">Groq API (Free)</span>
+          <span class="tag tag-green">LLaMA 3.3-70B</span>
+          <span class="tag tag-gold">Flan-T5-Small (Fine-tuned)</span>
+          <span class="tag tag-blue">SQuAD Dataset</span>
+          <span class="tag tag-purple">Keyword RAG</span>
+          <span class="tag tag-green">pypdfium2</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUESTION ANSWERING -->
+    <div class="tab-panel" id="tab-qa">
+      <div class="page-title">Question Answering 💬</div>
+      <div class="page-subtitle">Ask any academic question — powered by LLaMA 3.3 via Groq API.</div>
+      <div class="card">
+        <div class="card-title">Ask a Question</div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Subject</label>
+            <select id="qa-subject">
+              <option>Mathematics</option><option>Physics</option><option>Chemistry</option>
+              <option>Biology</option><option>Computer Science</option><option>History</option>
+              <option>Economics</option><option>Literature</option><option>General</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Your Question</label>
+          <textarea id="qa-question" rows="3" placeholder="e.g. Explain Newton's Second Law of Motion with examples..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="askQuestion()" id="qa-btn"><span>Ask Question</span></button>
+        <div class="response-box" id="qa-response"></div>
+        <div id="qa-model-badge" style="display:none;margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- FINE-TUNED MODEL -->
+    <div class="tab-panel" id="tab-finetuned">
+      <div class="page-title">Fine-tuned Model 🧠</div>
+      <div class="page-subtitle">Uses our locally fine-tuned Flan-T5-Small model trained on SQuAD dataset.</div>
+
+      <div class="card" style="border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.03);">
+        <div class="card-title" style="color:var(--gold);">ℹ️ About This Model</div>
+        <p style="font-size:0.88rem;line-height:1.7;color:var(--muted);">
+          This model was fine-tuned locally on your machine using the <strong style="color:var(--text)">SQuAD (Stanford Question Answering Dataset)</strong>
+          from HuggingFace. It takes a <strong style="color:var(--text)">context paragraph</strong> and a <strong style="color:var(--text)">question</strong>
+          as input and extracts the answer directly from the context — just like a reading comprehension task.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <span class="tag tag-gold">Model: Flan-T5-Small</span>
+          <span class="tag tag-gold">Dataset: SQuAD</span>
+          <span class="tag tag-gold">Task: Extractive Q&A</span>
+          <span class="tag tag-gold">Runs: Locally on CPU</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Context-based Question Answering</div>
+        <div class="input-group">
+          <label>Context (Paste a paragraph from your textbook/notes)</label>
+          <textarea id="ft-context" rows="5" placeholder="e.g. Photosynthesis is the process by which plants use sunlight, water and carbon dioxide to produce oxygen and energy in the form of sugar. This process takes place in the chloroplasts using chlorophyll pigment..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Your Question</label>
+          <input type="text" id="ft-question" placeholder="e.g. What do plants use to produce energy?" />
+        </div>
+        <button class="btn btn-gold" onclick="askFinetuned()" id="ft-btn"><span>🧠 Ask Fine-tuned Model</span></button>
+        <div class="response-box" id="ft-response"></div>
+        <div id="ft-model-badge" style="display:none;margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Compare: Fine-tuned vs Groq</div>
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:16px;">Ask the same question to both models and compare results.</p>
+        <div class="input-group">
+          <label>Context</label>
+          <textarea id="cmp-context" rows="4" placeholder="Paste a paragraph here..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Question</label>
+          <input type="text" id="cmp-question" placeholder="Ask a question about the context..." />
+        </div>
+        <button class="btn btn-primary" onclick="compareModels()" id="cmp-btn"><span>⚡ Compare Both Models</span></button>
+        <div class="compare-grid" id="compare-results" style="display:none;">
+          <div class="compare-box">
+            <h4 style="color:var(--gold);">🧠 Fine-tuned Flan-T5</h4>
+            <div id="cmp-ft-result" style="font-size:0.9rem;line-height:1.6;"></div>
+          </div>
+          <div class="compare-box">
+            <h4 style="color:var(--accent);">⚡ LLaMA 3.3 (Groq)</h4>
+            <div id="cmp-groq-result" style="font-size:0.9rem;line-height:1.6;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARIZATION -->
+    <div class="tab-panel" id="tab-summary">
+      <div class="page-title">Text Summarization 📝</div>
+      <div class="page-subtitle">Paste lecture notes or any long text and get a structured summary.</div>
+      <div class="card">
+        <div class="card-title">Summarize Content</div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Student Level</label>
+            <select id="sum-level">
+              <option value="beginner">Beginner</option>
+              <option value="intermediate" selected>Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Lecture Notes / Text</label>
+          <textarea id="sum-text" rows="8" placeholder="Paste your lecture notes, chapter content, or any educational text here..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="summarizeText()" id="sum-btn"><span>Summarize</span></button>
+        <div class="response-box" id="sum-response"></div>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="tab-panel" id="tab-quiz">
+      <div class="page-title">Quiz Generator 🎯</div>
+      <div class="page-subtitle">Generate MCQ quizzes on any topic with instant feedback!</div>
+      <div class="card">
+        <div class="card-title">Generate Quiz</div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Topic</label>
+            <input type="text" id="quiz-topic" placeholder="e.g. Photosynthesis, World War II, Algebra..." />
+          </div>
+          <div class="input-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label>Questions</label>
+              <select id="quiz-count">
+                <option value="3">3</option><option value="5" selected>5</option>
+                <option value="7">7</option><option value="10">10</option>
+              </select>
+            </div>
+            <div>
+              <label>Difficulty</label>
+              <select id="quiz-difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="generateQuiz()" id="quiz-btn"><span>Generate Quiz</span></button>
+      </div>
+      <div id="quiz-area"></div>
+    </div>
+
+    <!-- RAG CHATBOT -->
+    <div class="tab-panel" id="tab-rag">
+      <div class="page-title">RAG Document Chatbot 📚</div>
+      <div class="page-subtitle">Chat with your uploaded documents using Retrieval-Augmented Generation.</div>
+      <div class="kb-status" id="kb-status-bar">
+        <div class="kb-dot" id="kb-dot"></div>
+        <span id="kb-status-text">Checking knowledge base...</span>
+        <button class="btn btn-secondary" style="padding:4px 10px;font-size:0.75rem;margin-left:auto;" onclick="showTab('upload')">+ Add Docs</button>
+      </div>
+      <div class="chat-window" id="chat-window">
+        <div class="chat-msg">
+          <div class="avatar bot">🤖</div>
+          <div><div class="bubble bot">Hello! I'm EduMind. Upload your study documents and ask me anything — or ask general academic questions!</div></div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="rag-input" placeholder="Ask about your study material..." onkeydown="if(event.key==='Enter') ragChat()" />
+        <button class="btn btn-primary" onclick="ragChat()" id="rag-btn">Send</button>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="tab-panel" id="tab-upload">
+      <div class="page-title">Upload Documents ⬆️</div>
+      <div class="page-subtitle">Add PDFs or paste text to build the RAG knowledge base.</div>
+      <div class="card">
+        <div class="card-title">Upload PDF</div>
+        <div class="file-drop" onclick="document.getElementById('pdf-input').click()">
+          <div class="drop-icon">📄</div>
+          <div style="font-size:0.9rem;font-weight:500;">Click to upload a PDF</div>
+          <div style="font-size:0.8rem;margin-top:4px;">Textbooks, notes, research papers...</div>
+        </div>
+        <input type="file" id="pdf-input" accept=".pdf" style="display:none" onchange="uploadPDF()" />
+        <div class="response-box" id="pdf-response"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Paste Text Content</div>
+        <div class="input-group">
+          <label>Paste any study material or notes</label>
+          <textarea id="text-content" rows="6" placeholder="Paste lecture notes, book chapters, or any educational text..."></textarea>
+        </div>
+        <button class="btn btn-success" onclick="uploadText()">➕ Add to Knowledge Base</button>
+        <div class="response-box" id="text-response"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Knowledge Base Status</div>
+        <div id="kb-info" style="color:var(--muted);font-size:0.9rem;">Loading...</div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-danger" onclick="clearKB()">🗑 Clear Knowledge Base</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── Tab navigation ────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(i => {
+    if (i.getAttribute('onclick')?.includes("'" + name + "'")) i.classList.add('active');
+  });
+  if (['rag','upload'].includes(name)) updateKBStatus();
+}
+
+// ── API helpers ───────────────────────────────────────────────────────────────
+async function callAPI(url, data) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({error: res.statusText}));
+    throw new Error(err.error || res.statusText);
+  }
+  return res.json();
+}
+
+function setLoading(btnId, loading, text='') {
+  const btn = document.getElementById(btnId);
+  if (loading) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> ${text}`;
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = `<span>${btn.dataset.label}</span>`;
+  }
+}
+
+function showResponse(boxId, text) {
+  const box = document.getElementById(boxId);
+  box.textContent = text;
+  box.classList.add('show');
+  box.classList.remove('loading');
+}
+
+// ── 1. Question Answering ─────────────────────────────────────────────────────
+document.getElementById('qa-btn').dataset.label = 'Ask Question';
+async function askQuestion() {
+  const question = document.getElementById('qa-question').value.trim();
+  const subject  = document.getElementById('qa-subject').value;
+  if (!question) return alert('Please enter a question!');
+  setLoading('qa-btn', true, 'Thinking...');
+  const box = document.getElementById('qa-response');
+  box.classList.add('show','loading'); box.textContent = 'Generating answer...';
+  try {
+    const data = await callAPI('/api/qa', {question, subject});
+    showResponse('qa-response', data.answer);
+    const badge = document.getElementById('qa-model-badge');
+    badge.style.display = 'block';
+    badge.innerHTML = `<span class="model-badge badge-groq">⚡ ${data.model}</span>`;
+  } catch(e) { showResponse('qa-response', 'Error: ' + e.message); }
+  setLoading('qa-btn', false);
+}
+
+// ── 2. Fine-tuned Model ───────────────────────────────────────────────────────
+document.getElementById('ft-btn').dataset.label = '🧠 Ask Fine-tuned Model';
+async function askFinetuned() {
+  const context  = document.getElementById('ft-context').value.trim();
+  const question = document.getElementById('ft-question').value.trim();
+  if (!context)  return alert('Please provide a context paragraph!');
+  if (!question) return alert('Please enter a question!');
+  setLoading('ft-btn', true, 'Processing...');
+  const box = document.getElementById('ft-response');
+  box.classList.add('show','loading'); box.textContent = 'Fine-tuned model thinking...';
+  try {
+    const data = await callAPI('/api/ft-qa', {context, question});
+    showResponse('ft-response', data.answer);
+    const badge = document.getElementById('ft-model-badge');
+    badge.style.display = 'block';
+    badge.innerHTML = `<span class="model-badge badge-ft">🧠 ${data.model}</span>`;
+  } catch(e) { showResponse('ft-response', 'Error: ' + e.message); }
+  setLoading('ft-btn', false);
+}
+
+// ── 3. Compare Models ─────────────────────────────────────────────────────────
+document.getElementById('cmp-btn').dataset.label = '⚡ Compare Both Models';
+async function compareModels() {
+  const context  = document.getElementById('cmp-context').value.trim();
+  const question = document.getElementById('cmp-question').value.trim();
+  if (!context || !question) return alert('Please provide both context and question!');
+  setLoading('cmp-btn', true, 'Comparing...');
+  document.getElementById('compare-results').style.display = 'none';
+  document.getElementById('cmp-ft-result').textContent   = 'Loading...';
+  document.getElementById('cmp-groq-result').textContent = 'Loading...';
+
+  const [ftRes, groqRes] = await Promise.allSettled([
+    callAPI('/api/ft-qa', {context, question}),
+    callAPI('/api/qa',    {question: `Context: ${context}\n\nQuestion: ${question}`, subject: 'General'})
+  ]);
+
+  document.getElementById('compare-results').style.display = 'grid';
+  document.getElementById('cmp-ft-result').textContent   = ftRes.status   === 'fulfilled' ? ftRes.value.answer   : 'Error: ' + ftRes.reason?.message;
+  document.getElementById('cmp-groq-result').textContent = groqRes.status === 'fulfilled' ? groqRes.value.answer : 'Error: ' + groqRes.reason?.message;
+  setLoading('cmp-btn', false);
+}
+
+// ── 4. Summarization ──────────────────────────────────────────────────────────
+document.getElementById('sum-btn').dataset.label = 'Summarize';
+async function summarizeText() {
+  const text  = document.getElementById('sum-text').value.trim();
+  const level = document.getElementById('sum-level').value;
+  if (!text) return alert('Please paste some text!');
+  setLoading('sum-btn', true, 'Summarizing...');
+  const box = document.getElementById('sum-response');
+  box.classList.add('show','loading'); box.textContent = 'Summarizing...';
+  try {
+    const data = await callAPI('/api/summarize', {text, level});
+    showResponse('sum-response', data.summary || data.error);
+  } catch(e) { showResponse('sum-response', 'Error: ' + e.message); }
+  setLoading('sum-btn', false);
+}
+
+// ── 5. Quiz Generator ─────────────────────────────────────────────────────────
+document.getElementById('quiz-btn').dataset.label = 'Generate Quiz';
+let answered = {}, correctQ = 0, totalQ = 0;
+async function generateQuiz() {
+  const topic      = document.getElementById('quiz-topic').value.trim();
+  const count      = parseInt(document.getElementById('quiz-count').value);
+  const difficulty = document.getElementById('quiz-difficulty').value;
+  if (!topic) return alert('Please enter a topic!');
+  setLoading('quiz-btn', true, 'Generating...');
+  document.getElementById('quiz-area').innerHTML = '';
+  answered = {}; correctQ = 0; totalQ = 0;
+  try {
+    const data = await callAPI('/api/quiz', {topic, count, difficulty});
+    if (data.error) {
+      document.getElementById('quiz-area').innerHTML = `<div class="card" style="color:var(--danger)">${data.error}</div>`;
+    } else renderQuiz(data.questions);
+  } catch(e) {
+    document.getElementById('quiz-area').innerHTML = `<div class="card" style="color:var(--danger)">Error: ${e.message}</div>`;
+  }
+  setLoading('quiz-btn', false);
+}
+
+function renderQuiz(questions) {
+  const area = document.getElementById('quiz-area');
+  let html = `<div class="card" style="margin-bottom:8px;display:flex;align-items:center;gap:12px;">
+    <div class="card-title" style="margin:0">Quiz Ready — ${questions.length} Questions</div>
+    <div id="score-display"></div>
+  </div><div class="quiz-container">`;
+  questions.forEach((q, i) => {
+    html += `<div class="quiz-q" id="q${i}">
+      <div class="q-text"><span style="color:var(--accent);margin-right:6px">Q${i+1}.</span>${q.question}</div>
+      <div class="options">`;
+    q.options.forEach(opt => {
+      html += `<button class="option-btn" onclick="selectAnswer(${i},'${opt[0]}','${q.answer}','${escJS(q.explanation||'')}',this)">${opt}</button>`;
+    });
+    html += `</div><div class="explanation" id="exp${i}">💡 ${q.explanation||''}</div></div>`;
+  });
+  html += '</div>';
+  area.innerHTML = html;
+}
+function escJS(s){ return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"'); }
+
+function selectAnswer(idx, selected, correct, explanation, btn) {
+  if (answered[idx]) return;
+  answered[idx] = true;
+  const qDiv = document.getElementById('q' + idx);
+  qDiv.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.trim()[0] === correct) b.classList.add('correct');
+  });
+  if (selected !== correct) btn.classList.add('wrong');
+  else correctQ++;
+  totalQ++;
+  document.getElementById('exp' + idx).style.display = 'block';
+  document.getElementById('score-display').innerHTML = `<span class="score-badge">Score: ${correctQ}/${totalQ}</span>`;
+}
+
+// ── 6. RAG Chat ───────────────────────────────────────────────────────────────
+document.getElementById('rag-btn').dataset.label = 'Send';
+async function ragChat() {
+  const input = document.getElementById('rag-input');
+  const query = input.value.trim();
+  if (!query) return;
+  input.value = '';
+  appendChat('user', query);
+  const typingId = appendChat('bot', '', false, true);
+  try {
+    const data = await callAPI('/api/rag-chat', {query});
+    updateChat(typingId, data.answer, data.source_used, data.chunks_found);
+  } catch(e) { updateChat(typingId, 'Error: ' + e.message); }
+}
+
+function appendChat(role, text, sourceUsed=false, typing=false) {
+  const win = document.getElementById('chat-window');
+  const id  = 'msg-' + Date.now() + Math.random();
+  const avatar = role === 'bot' ? '🤖' : '🎓';
+  const content = typing
+    ? `<span class="spinner" style="border-color:rgba(100,116,139,0.3);border-top-color:var(--muted)"></span>`
+    : text;
+  win.innerHTML += `<div class="chat-msg ${role}" id="${id}">
+    <div class="avatar ${role}">${avatar}</div>
+    <div><div class="bubble ${role}" id="bubble-${id}">${content}</div></div>
+  </div>`;
+  win.scrollTop = win.scrollHeight;
+  return id;
+}
+
+function updateChat(id, text, sourceUsed=false, chunks=0) {
+  const bubble = document.getElementById('bubble-' + id);
+  if (bubble) {
+    bubble.textContent = text;
+    if (sourceUsed) {
+      bubble.insertAdjacentHTML('afterend', `<div class="source-tag">📄 Retrieved from ${chunks} document chunk(s)</div>`);
+    }
+  }
+  document.getElementById('chat-window').scrollTop = 99999;
+}
+
+// ── KB Status ─────────────────────────────────────────────────────────────────
+async function updateKBStatus() {
+  try {
+    const data = await fetch('/api/kb-status').then(r => r.json());
+    const dot  = document.getElementById('kb-dot');
+    const txt  = document.getElementById('kb-status-text');
+    const info = document.getElementById('kb-info');
+    if (data.has_docs) {
+      dot?.classList.add('active');
+      if (txt) txt.textContent = `Knowledge base active — ${data.chunks} chunks loaded`;
+      if (info) info.innerHTML = `<span class="tag tag-green">✅ Active</span> &nbsp; ${data.chunks} chunks | Fine-tuned model: ${data.ft_available ? '<span class="tag tag-gold">✅ Loaded</span>' : '<span class="tag tag-blue">Not loaded</span>'}`;
+    } else {
+      dot?.classList.remove('active');
+      if (txt) txt.textContent = 'Knowledge base empty — upload documents to enable RAG';
+      if (info) info.innerHTML = `<span class="tag tag-blue">ℹ️ Empty</span> &nbsp; No documents uploaded | Fine-tuned model: ${data.ft_available ? '<span class="tag tag-gold">✅ Loaded</span>' : '<span class="tag tag-blue">Not loaded</span>'}`;
+    }
+  } catch(e) {}
+}
+
+async function uploadPDF() {
+  const file = document.getElementById('pdf-input').files[0];
+  if (!file) return;
+  const box = document.getElementById('pdf-response');
+  box.classList.add('show','loading'); box.textContent = 'Processing PDF...';
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const res  = await fetch('/api/upload-pdf', {method:'POST', body:fd});
+    const data = await res.json();
+    showResponse('pdf-response', data.message || data.error);
+    updateKBStatus();
+  } catch(e) { showResponse('pdf-response', 'Error: ' + e.message); }
+}
+
+async function uploadText() {
+  const text = document.getElementById('text-content').value.trim();
+  if (!text) return alert('Please paste some text!');
+  const box = document.getElementById('text-response');
+  box.classList.add('show','loading'); box.textContent = 'Adding...';
+  try {
+    const data = await callAPI('/api/upload-text', {text});
+    showResponse('text-response', data.message || data.error);
+    updateKBStatus();
+  } catch(e) { showResponse('text-response', 'Error: ' + e.message); }
+}
+
+async function clearKB() {
+  if (!confirm('Clear the entire knowledge base?')) return;
+  await fetch('/api/clear-kb', {method:'POST'});
+  updateKBStatus();
+}
+
+updateKBStatus();
+</script>
+</body>
+</html>
